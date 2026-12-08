@@ -1,4 +1,4 @@
-name: Generator
+name: Generate and deploy OSM Notes
 
 on:
   schedule:
@@ -7,11 +7,11 @@ on:
     inputs:
       use_previous_artifact1:
         type: boolean
-        description: "Use previous artifact 1"
+        description: "Reuse previous parsed notes artifact"
         default: false
       use_previous_artifact2:
         type: boolean
-        description: "Use previous artifact 2"
+        description: "Reuse previous duplicate CSV artifact"
         default: false
 
 permissions:
@@ -20,54 +20,68 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "deploy"
+  group: "pages-deploy"
   cancel-in-progress: false
 
 jobs:
   download:
     if: ${{ !inputs.use_previous_artifact1 && !inputs.use_previous_artifact2 }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Download OSM notes dump  & Extract
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Download OSM notes dump
         run: |
-          curl -L --fail \
+          curl -L --fail --retry 3 \
             https://planet.openstreetmap.org/notes/planet-notes-latest.osn.bz2 \
             | bzip2 -dc > planet-notes-latest.osn
+          ls -lh planet-notes-latest.osn
 
-      - name: Check size
-        run: ls -lh planet-notes-latest.osn
+      - name: Download country boundaries
+        run: |
+          curl -L --fail --retry 3 \
+            https://osm-countries-geojson.monicz.dev/osm-countries-0-01.geojson.br \
+            | brotli -d > osm-countries.geojson
 
-      - name: Run parser
-        run: python3 src/parser.py
+      - name: Install dependencies
+        run: python -m pip install -r dupl/requirements.txt
 
-      - name: Upload notes
+      - name: Generate open-notes site
+        run: python see/parser.py --input planet-notes-latest.osn --output pages/see
+
+      - name: Parse notes for duplicate detection
+        run: python dupl/src/parser.py --input planet-notes-latest.osn --output notes.bin
+
+      - name: Upload parsed data and open-notes site
         uses: actions/upload-artifact@v7.0.1
         with:
           name: parser-output
           path: |
             notes.bin
+            pages/see/
           retention-days: 3
 
   analysis:
     needs: download
     if: ${{ always() && (needs.download.result == 'success' || needs.download.result == 'skipped') && !inputs.use_previous_artifact2 }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Download Artifact
+      - name: Download parsed notes from this run
         if: ${{ !inputs.use_previous_artifact1 }}
         uses: actions/download-artifact@v8.0.1
         with:
           name: parser-output
 
-      - name: Download previous artifact
+      - name: Download previous parsed notes
         if: ${{ inputs.use_previous_artifact1 }}
         uses: dawidd6/action-download-artifact@v24
         with:
@@ -78,9 +92,9 @@ jobs:
           search_artifacts: true
 
       - name: Find duplicates
-        run: python3 src/generator.py
+        run: python dupl/src/generator.py --input notes.bin
 
-      - name: Upload duplicates
+      - name: Upload duplicate CSV files
         uses: actions/upload-artifact@v7.0.1
         with:
           name: dupl-notes
@@ -90,25 +104,39 @@ jobs:
           retention-days: 3
 
   deploy:
-    needs: 
-      - analysis
-    if: ${{ always() && (needs.analysis.result == 'success' || needs.analysis.result == 'skipped') }}
+    needs: [download, analysis]
+    if: ${{ always() && (needs.analysis.result == 'success' || needs.analysis.result == 'skipped') && (needs.download.result == 'success' || needs.download.result == 'skipped') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Download duplicates
+      - name: Download parsed notes and open-notes site from this run
+        if: ${{ !inputs.use_previous_artifact1 && !inputs.use_previous_artifact2 }}
+        uses: actions/download-artifact@v8.0.1
+        with:
+          name: parser-output
+
+      - name: Download previous parsed notes and open-notes site
+        if: ${{ inputs.use_previous_artifact1 || inputs.use_previous_artifact2 }}
+        uses: dawidd6/action-download-artifact@v24
+        with:
+          workflow: generator.yml
+          workflow_conclusion: ""
+          branch: main
+          name: parser-output
+          search_artifacts: true
+
+      - name: Download duplicate CSV files from this run
         if: ${{ !inputs.use_previous_artifact2 }}
         uses: actions/download-artifact@v8.0.1
         with:
           name: dupl-notes
 
-      - name: Download previous artifact
+      - name: Download previous duplicate CSV files
         if: ${{ inputs.use_previous_artifact2 }}
         uses: dawidd6/action-download-artifact@v24
         with:
@@ -118,38 +146,39 @@ jobs:
           name: dupl-notes
           search_artifacts: true
 
-      - name: Download boundaries
-        run: curl -L https://osm-countries-geojson.monicz.dev/osm-countries-0-01.geojson.br | brotli -d > osm-countries.geojson
+      - name: Download country boundaries
+        run: |
+          curl -L --fail --retry 3 \
+            https://osm-countries-geojson.monicz.dev/osm-countries-0-01.geojson.br \
+            | brotli -d > osm-countries.geojson
+
+      - name: Set up Python and install dependencies
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
 
       - name: Install dependencies
+        run: python -m pip install -r dupl/requirements.txt
+
+      - name: Generate duplicate country pages
+        run: python dupl/src/by_countries.py --output pages/dupl
+
+      - name: Assemble Pages site
         run: |
-          pip install -r requirements.txt
+          mkdir -p pages/dupl
+          cp index.html pages/index.html
+          cp dupl/style.css pages/dupl/style.css
+          cp dupl/dupl.js pages/dupl/dupl.js
+          touch pages/.nojekyll
 
-      - name: Generate pages
-        run: python3 src/by_countries.py
-
-      - name: Copy style.css
-        run: |
-          mkdir -p pages
-          cp style.min.css pages/style.css
-
-      - name: HTML Minifier
-        uses: docker://devatherock/minify-js:3.1.0
-        with:
-          directory: 'pages'
-          add_suffix: false
-          exclusions: |-
-            style.css
-
-      - name: Setup Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v6.0.0
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: './pages'
+          path: ./pages
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-

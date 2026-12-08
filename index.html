@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Инструменты для анализа заметок OpenStreetMap.">
+  <title>OSM Notes</title>
+  <style>
+    :root { color-scheme: light; --bg:#f6f8fa; --card:#fff; --border:#d0d7de; --text:#24292f; --muted:#57606a; --accent:#0969da; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+    main { max-width:860px; margin:8vh auto; padding:24px; }
+    h1 { margin:0 0 8px; font-size:30px; }
+    .intro { color:var(--muted); margin:0 0 24px; }
+    .tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+    .tool { display:block; padding:20px; border:1px solid var(--border); border-radius:9px; background:var(--card); color:var(--text); text-decoration:none; box-shadow:0 1px 2px rgb(0 0 0 / 4%); }
+    .tool:hover { border-color:var(--accent); text-decoration:none; }
+    .tool strong { display:block; color:var(--accent); font-size:18px; margin-bottom:5px; }
+    .tool span { color:var(--muted); font-size:14px; }
+    footer { margin-top:28px; color:var(--muted); font-size:12px; }
+    @media (max-width:560px) { main { margin:3vh auto; padding:18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>OSM Notes</h1>
+    <p class="intro">Статический анализ заметок OpenStreetMap.</p>
+    <div class="tools">
+      <a class="tool" href="./see/">
+        <strong>Открытые заметки</strong>
+        <span>Поиск по тексту, пользователям, датам и странам; график и сегментированная загрузка данных.</span>
+      </a>
+      <a class="tool" href="./dupl/">
+        <strong>Потенциальные дубликаты</strong>
+        <span>Заметки с совпадающими координатами, прямые ссылки на OSM и расположение на карте.</span>
+      </a>
+    </div>
+    <footer>Data © OpenStreetMap contributors.</footer>
+  </main>
+</body>
+</html>

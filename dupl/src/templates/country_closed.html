@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{COUNTRY}} · Closed/open duplicates · OSM Notes</title>
+  <link rel="stylesheet" href="../../style.css">
+  <script src="../../dupl.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Project navigation">
+      <a href="../../../">OSM Notes</a>
+      <a href="../../">All duplicate countries</a>
+      <a href="../../../see/">Open notes</a>
+    </nav>
+    <h1 class="title">{{COUNTRY}} — closed and open notes</h1>
+    <p class="last-update">{{COUNT}} groups · Last update: {{UPDATED}}</p>
+  </header>
+
+  <main>
+    <p class="page-help">Click a note number to open the note in a new tab. Use <strong>Open map</strong> to inspect the shared location. Copy buttons copy all note URLs in a group or its coordinates.</p>
+    <div class="page-toolbar">
+      <label for="group-filter">Filter groups by note ID or coordinates</label>
+      <input id="group-filter" class="filter-input" type="search" placeholder="Note ID or coordinates" autocomplete="off">
+      <span id="result-count" class="result-count" aria-live="polite"></span>
+    </div>
+    <section class="group-list" id="group-list">
+      <!-- GROUPS -->
+    </section>
+    <p class="empty hidden" id="no-results">No matching groups.</p>
+  </main>
+  <footer><p>Data © <a href="https://www.openstreetmap.org">OpenStreetMap</a> contributors.</p></footer>
+</body>
+</html>
