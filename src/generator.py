@@ -68,6 +68,7 @@ with open("dupl_opened_notes.csv", "r", newline="", encoding="utf-8") as f:
 
         for c in get_countries(lat, lon):
             result_opened[c].append(notes)
+        result_opened["all"].append(notes)
 
 
 with open("src/templates/country_opened.html", "r", encoding="utf-8") as f:
@@ -96,10 +97,10 @@ with open(f"{out}/index.html", "w", encoding="utf-8") as file:
     with open("src/templates/main.html", "r", encoding="utf-8") as f:
         main_template = f.read()
 
-    countries = [f'<a href="./closed/{code}/">{code}</a>' for code, notes in result_closed.items()]
+    countries = sorted([f'<a href="./closed/{code}/">{code}</a>' for code, notes in result_closed.items()])
     s = main_template.replace("<!-- Countries closed list -->", " ".join(countries))
 
-    countries = [f'<a href="./opened/{code}/">{code}</a>' for code, notes in result_opened.items()]
+    countries = sorted([f'<a href="./opened/{code}/">{code}</a>' for code, notes in result_opened.items()])
     s = s.replace("<!-- Countries opened list -->", " ".join(countries))
 
     s = s.replace("<!-- Update date-->", datetime.today().strftime('%Y-%m-%d'))
