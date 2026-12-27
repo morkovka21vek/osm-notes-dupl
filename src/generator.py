@@ -27,6 +27,7 @@ with open("dupl_closed_notes.csv", "r", newline="", encoding="utf-8") as f:
 
         for c in get_countries(lat, lon):
             result_closed[c].append(notes)
+        result_closed["all"].append(notes)
 
 
 with open("src/templates/country_closed.html", "r", encoding="utf-8") as f:
