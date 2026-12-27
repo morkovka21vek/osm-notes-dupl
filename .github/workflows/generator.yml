@@ -78,7 +78,7 @@ jobs:
           search_artifacts: true
 
       - name: Find duplicates
-        run: python3 src/generator.py
+        run: python3 src/distribution.py
 
       - name: Upload duplicates
         uses: actions/upload-artifact@v7.0.1
@@ -126,7 +126,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Generate pages
-        run: python3 src/by_countries.py
+        run: python3 src/generator.py
 
       - name: Copy style.css
         run: |
